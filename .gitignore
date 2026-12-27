@@ -1,0 +1,10 @@
+﻿.env
+chrome_profile/
+__pycache__/
+.venv/
+venv/
+*.pyc
+*.db
+logged_in_jobs.html
+scraped_jobs.json
+recipients.txt
