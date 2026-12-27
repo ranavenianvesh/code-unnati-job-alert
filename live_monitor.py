@@ -16,7 +16,6 @@ from database import create_table, get_new_jobs
 from monitor_agent import notify_new_jobs
 
 
-# Load environment variables from .env
 load_dotenv()
 
 BASE_URL = "https://codeunnati.edunetfoundation.com"
@@ -30,51 +29,46 @@ def run_live_monitor():
     print("Starting Code Unnati Job Monitor")
     print("===================================")
 
-    # Read login credentials
     email = os.getenv("CODEUNNATI_EMAIL")
     password = os.getenv("CODEUNNATI_PASSWORD")
 
     if not email or not password:
-        print("ERROR: Code Unnati credentials are missing.")
-        print("Check CODEUNNATI_EMAIL and CODEUNNATI_PASSWORD in .env")
-        return
+        raise ValueError("Code Unnati credentials are missing.")
 
     options = webdriver.ChromeOptions()
-    options.add_argument("--start-maximized")
+
+    # Cloud Chrome configuration
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        options.add_argument("--headless=new")
+        options.add_argument("--no-sandbox")
+        options.add_argument("--disable-dev-shm-usage")
+        options.add_argument("--window-size=1920,1080")
+    else:
+        options.add_argument("--start-maximized")
 
     driver = None
 
     try:
-        # Start Chrome
         driver = webdriver.Chrome(options=options)
         wait = WebDriverWait(driver, 30)
 
-        # STEP 1: Open login page
-        print("\nStep 1: Opening Code Unnati login page...")
-
+        # STEP 1: Login
+        print("\nStep 1: Opening login page...")
         driver.get(LOGIN_URL)
 
-        # STEP 2: Enter email
-        print("Step 2: Entering login details...")
+        print("Step 2: Entering credentials...")
 
         email_field = wait.until(
-            EC.visibility_of_element_located(
-                (By.ID, "email")
-            )
+            EC.visibility_of_element_located((By.ID, "email"))
         )
-
         email_field.clear()
         email_field.send_keys(email)
 
-        # STEP 3: Enter password
-        password_field = driver.find_element(
-            By.ID, "password"
-        )
-
+        password_field = driver.find_element(By.ID, "password")
         password_field.clear()
         password_field.send_keys(password)
 
-        # STEP 4: Click login
+        # STEP 3: Submit login
         print("Step 3: Submitting login form...")
 
         login_button = wait.until(
@@ -82,31 +76,30 @@ def run_live_monitor():
                 (By.CSS_SELECTOR, "button.login-btn")
             )
         )
-
         login_button.click()
 
-        # STEP 5: Wait for login result
-        print("Step 4: Waiting for login result...")
+        # STEP 4: Confirm login
+        print("Step 4: Checking login result...")
 
         try:
             wait.until(
                 lambda d: (
                     "/login" not in d.current_url
-                    and "/apply-job" in d.current_url
-                    or "student-dashboard" in d.current_url
+                    and (
+                        "/apply-job" in d.current_url
+                        or "student-dashboard" in d.current_url
+                    )
                 )
             )
         except TimeoutException:
-            print("Login could not be confirmed.")
-            print("Current page:", driver.current_url)
-            print("Check your credentials or login-page validation.")
-            return
+            raise RuntimeError(
+                "Login could not be confirmed. Check login page and credentials."
+            )
 
-        print("Login submitted successfully.")
+        print("Login successful!")
 
-        # STEP 6: Open job listings
+        # STEP 5: Open job listings
         print("\nStep 5: Opening Apply Job page...")
-
         driver.get(JOBS_URL)
 
         wait.until(
@@ -117,32 +110,29 @@ def run_live_monitor():
 
         time.sleep(3)
 
-        # STEP 7: Save website HTML
+        # STEP 6: Save HTML
         print("Step 6: Saving job listings...")
 
-        html_path = Path("logged_in_jobs.html")
-
-        html_path.write_text(
+        Path("logged_in_jobs.html").write_text(
             driver.page_source,
             encoding="utf-8"
         )
 
-        print("Website HTML saved successfully.")
+        print("Website data saved.")
 
-        # STEP 8: Extract jobs
+        # STEP 7: Extract jobs
         print("\nStep 7: Extracting jobs...")
 
         jobs = scrape_saved_html()
-
         print("Total jobs extracted:", len(jobs))
 
         if not jobs:
-            print("No jobs found. Database not updated.")
-            return
+            raise RuntimeError(
+                "No jobs extracted. Database was not updated."
+            )
 
-        # STEP 9: Prepare job links
+        # STEP 8: Prepare links
         for job in jobs:
-
             link = job.get("job_url", "")
 
             if link.startswith("/"):
@@ -150,42 +140,33 @@ def run_live_monitor():
 
             job["link"] = link
 
-        # STEP 10: Check database
+        # STEP 9: Database check
         print("\nStep 8: Checking database...")
 
         create_table()
-
         new_jobs = get_new_jobs(jobs)
 
         print("New jobs detected:", len(new_jobs))
 
-        # STEP 11: Send email notifications
+        # STEP 10: Email notifications
         if new_jobs:
-
-            print("\nStep 9: Sending email notifications...")
-
+            print("\nStep 9: Sending notifications...")
             results = notify_new_jobs(new_jobs)
-
             print("Notification results:", results)
-
         else:
-
             print("No new jobs. No emails sent.")
 
-        print("\n===================================")
-        print("Monitoring completed successfully.")
-        print("===================================")
+        print("\nMonitoring completed successfully.")
 
     except Exception as error:
-
         print("\nMonitoring error:", type(error).__name__)
         print("Error details:", str(error))
+        raise
 
     finally:
-
         if driver:
             driver.quit()
-            print("\nChrome closed.")
+            print("Chrome closed.")
 
 
 if __name__ == "__main__":
