@@ -19,6 +19,7 @@ jobs:
       CODEUNNATI_PASSWORD: ${{ secrets.CODEUNNATI_PASSWORD }}
       SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
       SENDER_PASSWORD: ${{ secrets.SENDER_PASSWORD }}
+      RECIPIENT_EMAILS: ${{ secrets.RECIPIENT_EMAILS }}
 
     steps:
       - name: Checkout repository
