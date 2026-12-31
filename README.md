@@ -1,4 +1,4 @@
-# Code Unnati Automated Job Alert System 🚀
+# Code Unnati Automated Job Alert System 
 
 ## Problem
 Students need to repeatedly visit the Code Unnati portal to check for new job opportunities. This can make them miss newly published listings.
