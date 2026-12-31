@@ -37,3 +37,12 @@ Ranaveni Anvesh
 
 ## GitHub Repository
 https://github.com/ranavenianvesh/code-unnati-job-alert
+## Project Screenshots
+
+### GitHub Actions – Automated Monitoring
+![GitHub Actions](project-screenshots/github_actions_success.png)
+
+### Automated Job Email Alerts
+![Job Alert 1](project-screenshots/job%20alert%201.jpeg)
+
+![Job Alert 2](project-screenshots/job%20alert%202.jpeg)
